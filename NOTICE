@@ -1,0 +1,7 @@
+@burstkit/client
+Copyright (c) 2026 After Dark Systems
+
+Handwritten JavaScript transport and declarations generated from Burst's
+OpenAPI contract. SPEC_SHA256 identifies the source contract. This distribution
+contains no third-party runtime dependencies. No rights in the private Burst
+control implementation or other repositories are granted by this package.

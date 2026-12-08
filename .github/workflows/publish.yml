@@ -1,0 +1,85 @@
+# PUBLIC MIRROR TEMPLATE ONLY. Not a workflow for the private Burst Kit repo.
+# Threats: no stored registry credential; reviewed tags, pinned actions, exact pack.
+name: Publish client
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v0.*']
+permissions:
+  contents: read
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  check:
+    permissions:
+      contents: read
+    outputs:
+      tarball: ${{ steps.pack.outputs.tarball }}
+    # Enable only after the one-time steps in release/RELEASING.md.
+    if: vars.RELEASE_READY == 'true' && startsWith(github.ref, 'refs/tags/v0.')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+      - name: Check tag, repository and version
+        run: |
+          node --input-type=module <<'JS'
+          import {readFileSync} from 'node:fs';
+          import {MIRROR_URL, versionOK} from './release/policy.mjs';
+          const p = JSON.parse(readFileSync('package.json'));
+          if (!versionOK(p.version) || process.env.GITHUB_REF !== `refs/tags/v${p.version}` ||
+              MIRROR_URL !== `https://github.com/${process.env.GITHUB_REPOSITORY}` ||
+              p.repository.url !== `${MIRROR_URL}.git`) throw new Error('Release identity mismatch');
+          JS
+      - name: Check pack and record exact artifact
+        id: pack
+        run: |
+          node --input-type=module <<'JS'
+          import {appendFileSync} from 'node:fs';
+          import {checkPack} from './release/pack-check.mjs';
+          import {writeSums} from './release/checksums.mjs';
+          const pack = await checkPack('.', {pack: true});
+          await writeSums('.', [pack.filename]);
+          appendFileSync(process.env.GITHUB_OUTPUT, `tarball=${pack.filename}\n`);
+          JS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: client-${{ github.ref_name }}
+          path: |
+            ${{ steps.pack.outputs.tarball }}
+            SHA256SUMS
+          if-no-files-found: error
+  publish:
+    needs: check
+    environment: npm-publish
+    permissions:
+      contents: read
+      id-token: write
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+      # Trusted publishing needs npm >=11.5.1; Node 22 can bundle npm 10.
+      # Keep the OIDC-capable CLI pinned; no package code is imported here.
+      - run: npm install --global npm@11.6.2 --ignore-scripts --no-audit --no-fund
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: client-${{ github.ref_name }}
+          path: artifact
+      - name: Verify and publish the checked filename
+        env:
+          TARBALL: ${{ needs.check.outputs.tarball }}
+        run: |
+          node release/checksums.mjs check artifact
+          cd artifact
+          test -f "$TARBALL"
+          npm publish "./$TARBALL" --provenance --access public --ignore-scripts

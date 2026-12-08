@@ -1,0 +1,59 @@
+{
+  "name": "@burstkit/client",
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.mjs"
+    },
+    "./transport": {
+      "types": "./transport.d.ts",
+      "import": "./transport.mjs"
+    },
+    "./session": {
+      "types": "./session.d.ts",
+      "import": "./session.mjs"
+    },
+    "./native": {
+      "types": "./native.d.ts",
+      "import": "./native.mjs"
+    },
+    "./app": {
+      "types": "./app.d.ts",
+      "import": "./app.mjs"
+    }
+  },
+  "files": [
+    "package.json",
+    "README.md",
+    "LICENSE",
+    "NOTICE",
+    "sbom.json",
+    "index.mjs",
+    "transport.mjs",
+    "session.mjs",
+    "native.mjs",
+    "app.mjs",
+    "errors.mjs",
+    "store.mjs",
+    "objects.mjs",
+    "schema.mjs",
+    "contract.mjs",
+    "index.d.ts",
+    "transport.d.ts",
+    "session.d.ts",
+    "native.d.ts",
+    "app.d.ts",
+    "operations.d.ts",
+    "schemas.d.ts"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/afterdarksys/burstkit-client.git"
+  }
+}
